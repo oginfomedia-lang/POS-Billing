@@ -184,3 +184,92 @@ def test_starter_plan_switches_off_add_ons(app, client, admin_headers, store):
         assert catalog.status_code == 200 and catalog.get_json()["settings"]["scale_prefix"] == "-"
     finally:
         app.config["LICENSE_REQUIRED"] = False
+
+
+# ── Online licence server (trial, activate with mobile, daily check) ───────────
+
+class _FakeServer:
+    """Stands in for the licence server: answers[path] = (status, json) or an exception to raise."""
+
+    def __init__(self, monkeypatch, app):
+        self.answers, self.calls = {}, []
+        app.config["LICENSE_SERVER_URL"] = "https://licence.test"
+        monkeypatch.setattr(license_service.requests, "post", self.post)
+
+    def post(self, url, json=None, timeout=None):
+        path = url.split("/api/v1", 1)[1]
+        self.calls.append((path, json))
+        answer = self.answers[path]
+        if isinstance(answer, Exception):
+            raise answer
+
+        class Resp:
+            status_code = answer[0]
+
+            @staticmethod
+            def json():
+                return answer[1]
+        return Resp()
+
+
+@pytest.fixture
+def server(monkeypatch, app):
+    fake = _FakeServer(monkeypatch, app)
+    yield fake
+    app.config["LICENSE_SERVER_URL"] = ""
+
+
+def test_trial_from_the_licence_screen(client, server):
+    trial_key = make_v2_key(plan="enterprise", features=sorted(license_service.ALL_FEATURES), limits={},
+                            trial=True, exp=(date.today() + timedelta(days=7)).isoformat())
+    server.answers.update({"/otp/send": (200, {"sent": True}), "/otp/verify": (200, {"token": "t"}),
+                           "/trials/start": (201, {"key": trial_key})})
+    assert client.get("/api/v1/license").get_json()["online"] is True
+    assert client.post("/api/v1/license/otp", json={"mobile": "9876543210"}).status_code == 200
+    resp = client.post("/api/v1/license/trial", json={"mobile": "9876543210", "otp": "123456", "shop_name": "Shree"})
+    assert resp.status_code == 200 and resp.get_json()["trial"] is True
+    assert server.calls[-1] == ("/trials/start", {"token": "t", "machine_id": license_service.machine_id(),
+                                                  "shop_name": "Shree"})
+    assert client.get("/api/v1/license").get_json()["valid"] is True
+
+
+def test_licence_server_refusal_is_shown(client, server):
+    server.answers["/otp/verify"] = (400, {"error": {"code": "OTP_WRONG", "message": "Wrong OTP."}})
+    resp = client.post("/api/v1/license/activate-online", json={"mobile": "9876543210", "otp": "000000"})
+    assert resp.status_code == 400
+    error = resp.get_json()["error"]
+    assert error["code"] == "LICENCE_OTP_WRONG" and error["message"] == "Wrong OTP."
+
+
+def test_daily_check_moves_v1_to_v2(server):
+    license_service.activate(make_key())
+    v2 = make_v2_key(plan="enterprise", features=sorted(license_service.ALL_FEATURES), limits={})
+    server.answers["/licences/migrate"] = (201, {"key": v2})
+    assert license_service.check_online() == "updated"
+    assert license_service.current_status(use_cache=False).key_version == 2
+
+
+def test_daily_check_upgrade_revoke_and_offline(server):
+    starter = make_v2_key()
+    license_service.activate(starter)
+    business = make_v2_key(plan="business", features=["purchases"])
+    server.answers["/licences/refresh"] = (200, {"status": "ok", "key": business})
+    assert license_service.check_online() == "updated"
+    assert license_service.current_status(use_cache=False).plan == "business"
+
+    server.answers["/licences/refresh"] = (200, {"status": "revoked"})
+    assert license_service.check_online() == "revoked"
+    assert license_service.current_status(use_cache=False).reason == "revoked"
+
+    server.answers["/licences/refresh"] = license_service.requests.ConnectionError("no internet")
+    assert license_service.check_online().startswith("not checked")
+    assert license_service.current_status(use_cache=False).reason == "revoked"  # unchanged
+
+    # A fresh key typed in (e.g. the licence was reinstated) clears "revoked".
+    assert license_service.activate(make_v2_key(plan="business")).valid
+    assert license_service.current_status(use_cache=False).valid
+
+
+def test_daily_check_is_off_without_a_server():
+    license_service.activate(make_key())
+    assert license_service.check_online() == "off"

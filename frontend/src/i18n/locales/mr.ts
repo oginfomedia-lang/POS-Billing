@@ -67,6 +67,7 @@ export const mr: typeof en = {
     purchases: 'खरेदी ऑर्डर',
     openPos: 'POS काउंटर उघडा',
     planName: '{{plan}} प्लॅन',
+    trialLine: 'मोफत ट्रायल: {{days}} दिवस बाकी',
     amcUntil: 'अपडेट्स व सपोर्ट {{date}} पर्यंत',
     amcExpired: 'AMC {{date}} रोजी संपले. अपडेट्ससाठी नूतनीकरण करा.',
     pos: 'POS',

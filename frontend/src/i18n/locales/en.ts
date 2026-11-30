@@ -67,6 +67,7 @@ export const en = {
     purchases: 'Purchase Orders',
     openPos: 'Open POS Counter',
     planName: '{{plan}} plan',
+    trialLine: 'Free trial: {{days}} day(s) left',
     amcUntil: 'Updates & support till {{date}}',
     amcExpired: 'AMC ended on {{date}}. Renew for updates.',
     pos: 'POS',

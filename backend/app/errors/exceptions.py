@@ -60,6 +60,18 @@ class PlanLimitError(AppError):
     status_code = 403
     code = "PLAN_LIMIT_REACHED"
 
+class LicenceServerError(AppError):
+    """The online licence server said no (its code, e.g. LICENCE_OTP_WRONG) or could not be reached."""
+
+    status_code = 502
+    code = "LICENCE_SERVER_UNREACHABLE"
+
+    def __init__(self, message: str, code: str | None = None, status_code: int | None = None):
+        super().__init__(message)
+        if code:
+            self.code = code
+        if status_code:
+            self.status_code = status_code
 
 class InsufficientStockError(AppError):
     """details = [{"product_id": ..., "product_name": ..., "requested": ..., "available": ...}]"""

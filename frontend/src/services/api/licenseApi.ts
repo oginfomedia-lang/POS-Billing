@@ -7,7 +7,7 @@ export interface LicenseStatus {
   valid: boolean;
   /** The Main PC's machine ID: the key must be issued for this. */
   machine_id: string;
-  reason: 'not_activated' | 'invalid_key' | 'wrong_machine' | 'expired' | null;
+  reason: 'not_activated' | 'invalid_key' | 'wrong_machine' | 'expired' | 'revoked' | null;
   expires_at: string | null;
   days_left: number | null;
   customer_name: string | null;
@@ -22,6 +22,10 @@ export interface LicenseStatus {
   /** Updates and support until this date. */
   amc_until?: string | null;
   key_version?: number | null;
+  /** A free trial key (all features for a few days). */
+  trial?: boolean;
+  /** The server can reach the online licence server: free trial / activate with mobile. Only from GET /license. */
+  online?: boolean;
 }
 
 export async function getLicense(): Promise<LicenseStatus> {
@@ -49,4 +53,19 @@ export async function activateLicense(key: string): Promise<LicenseStatus> {
     if (details && typeof details === 'object' && 'valid' in details) return details as LicenseStatus;
     throw err;
   }
+}
+
+/** Online licence server (the Main PC needs internet): an OTP is sent by SMS first. */
+export async function requestLicenceOtp(mobile: string): Promise<void> {
+  await httpClient.post('/license/otp', { mobile });
+}
+
+export async function startTrial(mobile: string, otp: string, shopName: string): Promise<LicenseStatus> {
+  const resp = await httpClient.post<LicenseStatus>('/license/trial', { mobile, otp, shop_name: shopName });
+  return resp.data;
+}
+
+export async function activateOnline(mobile: string, otp: string): Promise<LicenseStatus> {
+  const resp = await httpClient.post<LicenseStatus>('/license/activate-online', { mobile, otp });
+  return resp.data;
 }

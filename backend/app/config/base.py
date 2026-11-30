@@ -120,7 +120,12 @@ class BaseConfig:
     # Where the copies are kept. Default: <data dir>/updates (%ProgramData%\LiteRetailer\updates when installed).
     UPDATE_DIR = os.environ.get("UPDATE_DIR") or None
     UPDATE_CHECK_HOURS = int(os.environ.get("UPDATE_CHECK_HOURS") or "6")
-
+    
+    # --- Online licence server (services/license_service.py) ---
+    # Free trial and "activate with mobile number" on the licence screen, plus a daily check that brings in
+    # upgrades / AMC renewals, moves old v1 keys to v2 and applies revocations. Blank = all of that is off
+    # (keys are still entered by hand and checked offline as before).
+    LICENSE_SERVER_URL = os.environ.get("LICENSE_SERVER_URL", "")
     # --- PostgreSQL replication ---
     PG_REPLICA_HOST       = os.environ.get("PG_REPLICA_HOST", "")
     # --- WhatsApp Business Cloud API (nightly collection summary to the owner) ---
