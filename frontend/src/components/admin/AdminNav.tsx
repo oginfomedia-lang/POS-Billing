@@ -116,6 +116,11 @@ function PlanLine() {
   const { t } = useTranslation();
   const status = useLicenseStore((s) => s.status);
   if (!status?.valid || !status.plan) return null;
+  if (status.trial) {
+    return (
+      <div className="sidebar-plan"><strong>{t('nav.trialLine', { days: status.days_left ?? 0 })}</strong></div>
+    );
+  }
   const plan = status.plan.charAt(0).toUpperCase() + status.plan.slice(1);
   const amc = status.amc_until ? new Date(`${status.amc_until}T00:00:00`) : null;
   const amcText = amc

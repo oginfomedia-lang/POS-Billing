@@ -38,6 +38,7 @@ def init_scheduler(app) -> None:
 
     from app.scheduler.jobs import (
         run_catchup_backup,
+        run_licence_check,
         run_scheduled_backup,
         run_scheduled_replication_snapshot,
         run_update_mirror,
@@ -98,6 +99,20 @@ def init_scheduler(app) -> None:
             next_run_time=datetime.now() + timedelta(minutes=3),
             args=[app],
             id="update_mirror",
+            replace_existing=True,
+            coalesce=True,
+            max_instances=1,
+        )
+
+    # Licence: 5 minutes after start-up (the Main PC is switched on each morning), then every 24 hours.
+    if app.config.get("LICENSE_SERVER_URL"):
+        _scheduler.add_job(
+            run_licence_check,
+            "interval",
+            hours=24,
+            next_run_time=datetime.now() + timedelta(minutes=5),
+            args=[app],
+            id="licence_check",
             replace_existing=True,
             coalesce=True,
             max_instances=1,

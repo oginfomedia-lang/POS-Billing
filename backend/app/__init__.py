@@ -89,8 +89,9 @@ def _require_shop_license(app: Flask) -> None:
 
     from app.services import license_service
 
-    open_paths = {f"{app.config['API_PREFIX']}/{p}" for p in ("health", "license", "license/activate")}
-
+    open_paths = {f"{app.config['API_PREFIX']}/{p}"
+                  for p in ("health", "license", "license/activate", "license/otp", "license/trial",
+                            "license/activate-online")}
     @app.before_request
     def check_license():
         if not app.config.get("LICENSE_REQUIRED") or request.method == "OPTIONS" or request.path in open_paths:
@@ -163,8 +164,9 @@ def _require_own_pin(app: Flask) -> None:
     from flask_jwt_extended import get_jwt, verify_jwt_in_request
 
     open_paths = {f"{app.config['API_PREFIX']}/{p}"
-                  for p in ("health", "license", "license/activate", "auth/login", "auth/refresh", "auth/me",
-                            "auth/change-pin", "backups/restore-status")}
+                                    for p in ("health", "license", "license/activate", "license/otp", "license/trial",
+                                            "license/activate-online", "auth/login", "auth/refresh", "auth/me",
+                                            "auth/change-pin", "backups/restore-status")}
 
     @app.before_request
     def check_pin_changed():

@@ -114,6 +114,16 @@ def run_scheduled_replication_snapshot(app) -> None:
             logger.exception("Replication snapshot failed")
 
 
+def run_licence_check(app) -> None:
+    """Once a day: brings in an upgraded / renewed key, moves an old v1 key to v2, applies a revocation."""
+    with app.app_context():
+        from app.services import license_service
+        try:
+            logger.info("Licence check: %s", license_service.check_online())
+        except Exception:  # noqa: BLE001 - never stop the scheduler
+            logger.exception("Licence check failed")
+
+
 def run_update_mirror(app) -> None:
     """Copies a new LiteRetail version from UPDATE_FEED_URL for the PCs to update from."""
     with app.app_context():

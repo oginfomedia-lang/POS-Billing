@@ -106,6 +106,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
         reason={status.reason ?? undefined}
         expiresAt={status.expires_at ?? undefined}
         machineId={status.machine_id}
+        online={status.online}
         onActivated={checkLicense}
       />
     );

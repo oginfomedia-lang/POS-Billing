@@ -15,6 +15,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import platform
 import socket
 import sys
@@ -23,10 +24,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from cryptography.exceptions import InvalidSignature
+import requests
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 from flask import current_app
 
-from app.errors.exceptions import PlanLimitError
+from app.errors.exceptions import LicenceServerError, PlanLimitError, ValidationError
 from app.utils.paths import data_dir
 
 # v1 keys (HMAC). This secret has leaked, so v1 keys are accepted only until every shop has a v2 key;
@@ -48,13 +50,14 @@ _NODE_ARCH = {"AMD64": "x64", "x86_64": "x64", "ARM64": "arm64", "aarch64": "arm
 
 _CACHE_SECONDS = 60
 _cache: tuple[float, "LicenseStatus"] | None = None
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class LicenseStatus:
     valid: bool
     machine_id: str
-    reason: str | None = None          # not_activated | invalid_key | wrong_machine | expired
+    reason: str | None = None          # not_activated | invalid_key | wrong_machine | expired | revoked
     expires_at: str | None = None
     days_left: int | None = None
     customer_name: str | None = None
@@ -63,6 +66,7 @@ class LicenseStatus:
     limits: dict | None = None                 # {"counters": 2, "stores": 1, "users": 3}; missing = unlimited
     amc_until: str | None = None               # updates and support until this date (billing never stops)
     key_version: int | None = None
+    trial: bool = False # free trial key (all features for a few days)
 
     def to_dict(self) -> dict:
         return {
@@ -77,6 +81,7 @@ class LicenseStatus:
             "limits": self.limits or {},
             "amc_until": self.amc_until,
             "key_version": self.key_version,
+            "trial": self.trial,
         }
 
 
@@ -90,11 +95,25 @@ def _license_path():
     return data_dir() / "license.json"
 
 
-def _read_key() -> str:
+def _read_file() -> dict:
+    """license.json: {"key": ...}, plus "revoked": true once the licence server said the key is cancelled."""
     try:
-        return (json.loads(_license_path().read_text(encoding="utf-8")).get("key") or "").strip()
-    except (OSError, ValueError, AttributeError):
-        return ""
+        data = json.loads(_license_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _read_key() -> str:
+    return str(_read_file().get("key") or "").strip()
+
+
+def _save(data: dict) -> None:
+    global _cache
+    path = _license_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _cache = None
 
 
 def _b64url_decode(s: str) -> str:
@@ -163,7 +182,7 @@ def validate(key: str) -> LicenseStatus:
         limits = payload.get("limits") if isinstance(payload.get("limits"), dict) else None
     return LicenseStatus(True, mid, expires_at=exp, days_left=days_left, customer_name=payload.get("customer"),
                          plan=plan, features=features, limits=limits, amc_until=payload.get("amc_until"),
-                         key_version=version)
+                         key_version=version, trial=version == 2 and payload.get("trial") is True)
 
 
 def current_status(use_cache: bool = True) -> LicenseStatus:
@@ -172,7 +191,10 @@ def current_status(use_cache: bool = True) -> LicenseStatus:
     now = time.monotonic()
     if use_cache and _cache and now - _cache[0] < _CACHE_SECONDS:
         return _cache[1]
-    status = validate(_read_key())
+    data = _read_file()
+    status = validate(str(data.get("key") or "").strip())
+    if status.valid and data.get("revoked"):
+        status = LicenseStatus(False, status.machine_id, "revoked")
     _cache = (now, status)
     return status
 
@@ -221,11 +243,87 @@ def check_counter_allowed(counter_id: int) -> None:
 
 def activate(key: str) -> LicenseStatus:
     """Validates `key` and, if it is good, saves it for the whole shop."""
-    global _cache
     status = validate(key.strip())
     if status.valid:
-        path = _license_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"key": key.strip()}, indent=2), encoding="utf-8")
-        _cache = None
+        _save({"key": key.strip()})  # a new key also clears an earlier "revoked"
     return status
+
+
+# ── Online licence server (LICENSE_SERVER_URL) ─────────────────────────────────
+
+def online_enabled() -> bool:
+    return bool(current_app.config.get("LICENSE_SERVER_URL"))
+
+
+def _server(path: str, payload: dict) -> dict:
+    """POST to the licence server's /api/v1<path>. Its refusals become LicenceServerError with its code."""
+    if not online_enabled():
+        raise ValidationError("Online activation is not set up on this server (LICENSE_SERVER_URL).")
+    url = current_app.config["LICENSE_SERVER_URL"].rstrip("/") + "/api/v1" + path
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+    except requests.RequestException:
+        raise LicenceServerError("Cannot reach the LiteRetail licence server. Check this PC's internet.") from None
+    try:
+        data = resp.json()
+    except ValueError:
+        data = {}
+    if resp.status_code >= 400:
+        err = data.get("error") if isinstance(data.get("error"), dict) else {}
+        raise LicenceServerError(err.get("message") or f"The licence server answered {resp.status_code}.",
+                                 code=f"LICENCE_{err.get('code') or 'SERVER_ERROR'}",
+                                 status_code=400 if resp.status_code < 500 else 502)
+    return data
+
+
+def request_otp(mobile: str) -> None:
+    _server("/otp/send", {"mobile": mobile})
+
+
+def _otp_login(mobile: str, otp: str) -> str:
+    return _server("/otp/verify", {"mobile": mobile, "code": otp})["token"]
+
+
+def start_trial(mobile: str, otp: str, shop_name: str) -> LicenseStatus:
+    """Free trial for this Main PC (once per PC and per mobile number)."""
+    token = _otp_login(mobile, otp)
+    key = _server("/trials/start", {"token": token, "machine_id": machine_id(), "shop_name": shop_name})["key"]
+    return activate(key)
+
+
+def activate_online(mobile: str, otp: str) -> LicenseStatus:
+    """The shop bought a licence (online or from LiteCode): its mobile number fetches the key for this PC."""
+    token = _otp_login(mobile, otp)
+    key = _server("/licences/activate", {"token": token, "machine_id": machine_id()})["key"]
+    return activate(key)
+
+
+def check_online() -> str:
+    """The daily check (scheduler). Old v1 key -> its free v2 key; v2 key -> the newest one (upgrade, AMC
+    renewal); cancelled -> the licence stops. No internet = nothing changes: billing never waits on this.
+    Returns what happened, for the log."""
+    if not online_enabled():
+        return "off"
+    key = _read_key()
+    payload_b64, dot, sig = key.rpartition(".")
+    if not dot or validate(key).reason in ("invalid_key", "wrong_machine", "not_activated"):
+        return "no usable key"
+    try:
+        if len(sig) == 32:
+            new = _server("/licences/migrate", {"key": key, "machine_id": machine_id()})["key"]
+        else:
+            data = _server("/licences/refresh", {"key": key})
+            if data.get("status") == "revoked":
+                _save({"key": key, "revoked": True})
+                return "revoked"
+            new = data.get("key") or key
+    except LicenceServerError as exc:
+        return f"not checked ({exc.code}: {exc.message})"
+    if new != key:
+        if not activate(new).valid:
+            logger.warning("The licence server sent a key that does not validate here; kept the current one.")
+            return "new key rejected"
+        return "updated"
+    if _read_file().get("revoked"):  # the server no longer says revoked
+        _save({"key": key})
+    return "unchanged"

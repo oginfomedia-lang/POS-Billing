@@ -3,16 +3,23 @@
 import { useState } from 'react';
 import { activateLicense } from '../../services/api/licenseApi';
 import { VENDOR_CREDIT, VENDOR_PHONE } from '../../utils/brand';
+import { OnlineActivation } from './OnlineActivation';
 
 interface Props {
   reason?: string;
   expiresAt?: string;
   /** The Main PC's machine ID (from the server). */
   machineId: string;
+  /** The server can reach the online licence server: offer the free trial / activate with mobile. */
+  online?: boolean;
   onActivated: () => void;
 }
 
-export function LicensePage({ reason, expiresAt, machineId, onActivated }: Props) {
+export function LicensePage({ reason, expiresAt, machineId, online, onActivated }: Props) {
+  // An expired trial most likely bought a licence: start on "use mobile".
+  const [mode, setMode] = useState<'trial' | 'mobile' | 'key'>(
+    !online ? 'key' : reason === 'expired' || reason === 'revoked' ? 'mobile' : 'trial',
+  );
   const [key, setKey] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
@@ -38,6 +45,7 @@ export function LicensePage({ reason, expiresAt, machineId, onActivated }: Props
       reason === 'expired' ? 'This license key has expired.' :
       reason === 'wrong_machine' ? "This key was issued for a different Main PC. Use the Main PC's machine ID shown above." :
       reason === 'invalid_key' ? 'Invalid license key. Please check and try again.' :
+      reason === 'revoked' ? 'This licence has been cancelled. Please contact support.' :
       reason === 'unreachable' ? 'Cannot reach the LiteRetail server on the Main PC. Check the network and try again.' :
       'Activation failed. Please contact support.'
     );
@@ -78,7 +86,9 @@ export function LicensePage({ reason, expiresAt, machineId, onActivated }: Props
             {isExpired ? 'License Expired' : 'Activate Application'}
           </div>
           <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.88em' }}>
-            {isExpired
+            {reason === 'revoked'
+              ? "This shop's licence has been cancelled. Please contact your provider."
+              : isExpired
               ? `Your license expired on ${expiresAt ? new Date(expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}. Please contact your provider to renew.`
               : 'One licence key activates LiteRetail on every PC in this shop.'}
           </div>
@@ -118,6 +128,31 @@ export function LicensePage({ reason, expiresAt, machineId, onActivated }: Props
             </div>
           </div>
 
+          {online && (
+            <div style={{ display: 'flex', gap: 6, background: '#f1f5f9', padding: 4, borderRadius: 10 }}>
+              {([['trial', 'Free 7-day trial'], ['mobile', 'Bought? Use mobile'], ['key', 'I have a key']] as const)
+                .map(([m, text]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMode(m)}
+                    style={{
+                      flex: 1, padding: '8px 6px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                      fontWeight: 600, fontSize: '0.8em',
+                      background: mode === m ? '#fff' : 'transparent',
+                      color: mode === m ? '#4f46e5' : '#64748b',
+                      boxShadow: mode === m ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
+                    }}
+                  >
+                    {text}
+                  </button>
+                ))}
+            </div>
+          )}
+
+          {mode !== 'key' && <OnlineActivation key={mode} mode={mode} onActivated={onActivated} />}
+
+          {mode === 'key' && (<>
           {/* License key input */}
           <div>
             <div style={{ fontSize: '0.78em', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
@@ -159,6 +194,7 @@ export function LicensePage({ reason, expiresAt, machineId, onActivated }: Props
           >
             {status === 'loading' ? 'Activating…' : isExpired ? 'Renew License' : 'Activate'}
           </button>
+          </>)}
 
           {/* Same footer as the login screen. */}
           <div className="login-footer-hint" style={{ marginTop: 4 }}>
