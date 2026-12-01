@@ -55,9 +55,10 @@ export async function activateLicense(key: string): Promise<LicenseStatus> {
   }
 }
 
-/** Online licence server (the Main PC needs internet): an OTP is sent by SMS first. */
-export async function requestLicenceOtp(mobile: string): Promise<void> {
-  await httpClient.post('/license/otp', { mobile });
+/** Online licence server (the Main PC needs internet). Returns where the OTP went (masked email / mobile). */
+export async function requestLicenceOtp(mobile: string, email: string): Promise<string> {
+  const resp = await httpClient.post<{ sent: boolean; to?: string }>('/license/otp', { mobile, email: email || null });
+  return resp.data.to ?? '';
 }
 
 export async function startTrial(mobile: string, otp: string, shopName: string): Promise<LicenseStatus> {

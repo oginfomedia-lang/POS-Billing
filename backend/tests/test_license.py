@@ -222,10 +222,13 @@ def server(monkeypatch, app):
 def test_trial_from_the_licence_screen(client, server):
     trial_key = make_v2_key(plan="enterprise", features=sorted(license_service.ALL_FEATURES), limits={},
                             trial=True, exp=(date.today() + timedelta(days=7)).isoformat())
-    server.answers.update({"/otp/send": (200, {"sent": True}), "/otp/verify": (200, {"token": "t"}),
+    server.answers.update({"/otp/send": (200, {"sent": True, "to": "sh***@example.com"}),
+                           "/otp/verify": (200, {"token": "t"}),
                            "/trials/start": (201, {"key": trial_key})})
     assert client.get("/api/v1/license").get_json()["online"] is True
-    assert client.post("/api/v1/license/otp", json={"mobile": "9876543210"}).status_code == 200
+    sent = client.post("/api/v1/license/otp", json={"mobile": "9876543210", "email": "shop@example.com"})
+    assert sent.status_code == 200 and sent.get_json()["to"] == "sh***@example.com"
+    assert server.calls[-1] == ("/otp/send", {"mobile": "9876543210", "email": "shop@example.com"})
     resp = client.post("/api/v1/license/trial", json={"mobile": "9876543210", "otp": "123456", "shop_name": "Shree"})
     assert resp.status_code == 200 and resp.get_json()["trial"] is True
     assert server.calls[-1] == ("/trials/start", {"token": "t", "machine_id": license_service.machine_id(),

@@ -1,5 +1,5 @@
 // Free trial / "activate with mobile number" on the licence screen. The Main PC's server asks the online
-// licence server (OTP by SMS first) and saves the key it gets back.
+// licence server (OTP by email first) and saves the key it gets back.
 import { type CSSProperties, useState } from 'react';
 import { getErrorMessage } from '../../services/api/httpClient';
 import { activateOnline, requestLicenceOtp, startTrial } from '../../services/api/licenseApi';
@@ -18,13 +18,17 @@ const input: CSSProperties = {
 export function OnlineActivation({ mode, onActivated }: { mode: Mode; onActivated: () => void }) {
   const [mobile, setMobile] = useState('');
   const [shopName, setShopName] = useState('');
+  const [email, setEmail] = useState('');
+  const [sentTo, setSentTo] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const mobileOk = /^[6-9]\d{9}$/.test(mobile.replace(/\D/g, '').slice(-10));
-  const canSend = mobileOk && (mode === 'mobile' || shopName.trim() !== '') && !busy;
+  const emailOk = /^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email.trim());
+  // A trial is a new shop: the OTP goes to the email typed here. A bought licence: to the email on record.
+  const canSend = mobileOk && (mode === 'mobile' || (shopName.trim() !== '' && emailOk)) && !busy;
   const canSubmit = otpSent && /^\d{6}$/.test(otp) && !busy;
 
   async function run(action: () => Promise<unknown>) {
@@ -40,7 +44,7 @@ export function OnlineActivation({ mode, onActivated }: { mode: Mode; onActivate
   }
 
   const sendOtp = () => run(async () => {
-    await requestLicenceOtp(mobile);
+    setSentTo(await requestLicenceOtp(mobile, email.trim()));
     setOtpSent(true);
   });
 
@@ -60,8 +64,8 @@ export function OnlineActivation({ mode, onActivated }: { mode: Mode; onActivate
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ fontSize: '0.85em', color: '#475569' }}>
         {mode === 'trial'
-          ? 'Try every feature free for 7 days. One trial per shop. This PC needs internet once.'
-          : 'Bought LiteRetail? Enter the mobile number you bought it with. This PC needs internet once.'}
+          ? 'Try every feature free for 7 days. One trial per shop. The OTP comes by email. This PC needs internet once.'
+          : 'Bought LiteRetail? Enter the mobile number you bought it with. The OTP goes to your registered email.'}
       </div>
       {mode === 'trial' && (
         <label>
@@ -75,9 +79,16 @@ export function OnlineActivation({ mode, onActivated }: { mode: Mode; onActivate
         <input style={input} value={mobile} inputMode="numeric" maxLength={14} disabled={otpSent}
           onChange={(e) => setMobile(e.target.value)} placeholder="10-digit mobile" />
       </label>
+      {mode === 'trial' && (
+        <label>
+          <span style={label}>Email (the OTP is sent here)</span>
+          <input style={input} type="email" value={email} maxLength={200} disabled={otpSent}
+            onChange={(e) => setEmail(e.target.value)} placeholder="shop@gmail.com" />
+        </label>
+      )}
       {otpSent && (
         <label>
-          <span style={label}>OTP sent by SMS</span>
+          <span style={label}>OTP sent to {sentTo || 'your email'}</span>
           <input style={{ ...input, letterSpacing: '4px', fontFamily: 'monospace' }} value={otp} inputMode="numeric"
             maxLength={6} autoFocus onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="6 digits" />
         </label>

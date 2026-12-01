@@ -37,10 +37,11 @@ def _field(data: dict, name: str, label: str) -> str:
 
 @license_bp.post("/license/otp")
 def send_licence_otp():
-    """Step 1 of trial / activate with mobile: the licence server sends an OTP by SMS."""
+    """Step 1 of trial / activate with mobile: the licence server sends an OTP (email or SMS)."""
     data = request.get_json(silent=True) or {}
-    license_service.request_otp(_field(data, "mobile", "mobile number"))
-    return jsonify({"sent": True})
+    email = data.get("email") if isinstance(data.get("email"), str) else None
+    sent = license_service.request_otp(_field(data, "mobile", "mobile number"), (email or "").strip() or None)
+    return jsonify({"sent": True, "to": sent.get("to")})
 
 
 @license_bp.post("/license/trial")
