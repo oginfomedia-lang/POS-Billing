@@ -276,8 +276,9 @@ def _server(path: str, payload: dict) -> dict:
     return data
 
 
-def request_otp(mobile: str) -> None:
-    _server("/otp/send", {"mobile": mobile})
+def request_otp(mobile: str, email: str | None = None) -> dict:
+    """The licence server sends an OTP. Returns its answer: "to" = where it went (masked)."""
+    return _server("/otp/send", {"mobile": mobile, "email": email})
 
 
 def _otp_login(mobile: str, otp: str) -> str:
