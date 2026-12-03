@@ -1,0 +1,482 @@
+<!doctype html>
+<!-- Source of the setup guide PDF emailed to every new customer. Build: documentation/setup-guide/build.ps1 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LiteRetail POS – Setup Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm;
+    @bottom-center { content: "LiteRetail Setup Guide  ·  page " counter(page); font: 8pt "Segoe UI", sans-serif; color: #94a3b8; } }
+  @page :first { @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1e293b; margin: 0; }
+  h1 { font-size: 21pt; color: #1d4ed8; margin: 0 0 4mm; break-before: page; padding-bottom: 2mm; border-bottom: 2px solid #dbeafe; }
+  h1 .num { display: inline-block; background: #2563eb; color: #fff; border-radius: 6px; padding: 0 9px; margin-right: 8px; font-size: 16pt; vertical-align: 2px; }
+  h2 { font-size: 13pt; color: #0f172a; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0 0 1.2mm; }
+  ol.steps { counter-reset: step; list-style: none; padding-left: 0; }
+  ol.steps > li { counter-increment: step; position: relative; padding-left: 10mm; margin-bottom: 2.5mm; break-inside: avoid; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 6.5mm; height: 6.5mm; border-radius: 50%;
+    background: #dbeafe; color: #1d4ed8; font-weight: 700; font-size: 9.5pt; text-align: center; line-height: 6.5mm; }
+  b, strong { color: #0f172a; }
+  .ui { font-weight: 600; color: #1d4ed8; white-space: nowrap; }
+  kbd { font: 600 9pt Consolas, monospace; background: #f1f5f9; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+  code { font: 9.5pt Consolas, monospace; background: #f1f5f9; border-radius: 3px; padding: 0 4px; }
+  .box { border-radius: 8px; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  .tip { background: #f0fdf4; border-left: 4px solid #16a34a; }
+  .warn { background: #fff7ed; border-left: 4px solid #ea580c; }
+  .info { background: #eff6ff; border-left: 4px solid #2563eb; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: avoid; }
+  th { background: #f1f5f9; text-align: left; padding: 2mm; border-bottom: 1px solid #cbd5e1; }
+  td { padding: 1.8mm 2mm; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .check td:first-child { width: 7mm; color: #16a34a; font-weight: 700; }
+  /* Cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .brand { font-size: 13pt; font-weight: 700; color: #2563eb; letter-spacing: .5px; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.15; color: #0f172a; margin-top: 45mm; }
+  .cover .sub { font-size: 14pt; color: #475569; margin-top: 4mm; }
+  .cover .bar { height: 5px; width: 60mm; background: linear-gradient(90deg, #2563eb, #22c55e); border-radius: 3px; margin: 8mm 0; }
+  .cover .path { display: flex; gap: 2mm; flex-wrap: wrap; font-size: 10pt; color: #334155; }
+  .cover .path span { background: #f1f5f9; border-radius: 20px; padding: 1.5mm 4mm; }
+  .cover .foot { font-size: 9.5pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 4mm; }
+  .toc { columns: 2; column-gap: 10mm; padding-left: 0; list-style: none; }
+  .toc li { margin-bottom: 2mm; break-inside: avoid; }
+  .toc .n { display: inline-block; width: 8mm; font-weight: 700; color: #2563eb; }
+  .net { text-align: center; margin: 4mm 0; break-inside: avoid; }
+  .net .pc { display: inline-block; border: 1.5px solid #94a3b8; border-radius: 8px; padding: 2mm 4mm; background: #f8fafc; }
+  .net .main { border-color: #2563eb; background: #eff6ff; }
+  .net .wire { color: #64748b; line-height: 1.2; margin: 1mm 0; }
+  .net .row { display: flex; justify-content: center; gap: 5mm; }
+  .diagram { font: 9.5pt Consolas, monospace; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3mm 4mm; white-space: pre; line-height: 1.35; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ───────────────────────── Cover ───────────────────────── -->
+<section class="cover">
+  <div>
+    <div class="brand">LiteRetail POS</div>
+    <h0>Setup Guide</h0>
+    <div class="sub">From installing on your Main PC and counter PCs to your first bill.</div>
+    <div class="bar"></div>
+    <div class="path">
+      <span>1 · Prepare</span><span>2 · Install Main PC</span><span>3 · Activate</span><span>4 · Shop details</span>
+      <span>5 · Products</span><span>6 · Printer &amp; scanner</span><span>7 · Counter PCs</span><span>8 · First bill</span>
+    </div>
+  </div>
+  <div class="foot">
+    For LiteRetail version 1.1 · Windows 10 / 11<br>
+    Help: support@literetailpos.com · +91 90967 77875 (call / WhatsApp) · literetailpos.com<br>
+    LiteCode Software Pvt Ltd, Pune
+  </div>
+</section>
+
+<!-- ───────────────────────── Contents ───────────────────────── -->
+<h1 style="break-before: page">Contents</h1>
+<ol class="toc">
+  <li><span class="n">1</span>Before you start</li>
+  <li><span class="n">2</span>Install on the Main PC</li>
+  <li><span class="n">3</span>Activate your licence</li>
+  <li><span class="n">4</span>First login and your PIN</li>
+  <li><span class="n">5</span>Shop details and receipt</li>
+  <li><span class="n">6</span>Counters and staff</li>
+  <li><span class="n">7</span>Add your products</li>
+  <li><span class="n">8</span>Printer, scanner, cash drawer, scale</li>
+  <li><span class="n">9</span>Install on counter PCs</li>
+  <li><span class="n">10</span>Your first bill</li>
+  <li><span class="n">11</span>Closing the day</li>
+  <li><span class="n">12</span>Backups and updates</li>
+  <li><span class="n">13</span>Problems and fixes</li>
+  <li><span class="n">14</span>Getting help</li>
+</ol>
+
+<div class="box info">
+  <span class="t">How LiteRetail works in your shop</span>
+  <p>One PC is the <b>Main PC</b>. It keeps all your data (products, bills, stock) and runs the LiteRetail server.
+  Every other billing PC is a <b>Counter PC</b>. Counters connect to the Main PC over your shop's network (LAN cable or Wi-Fi).
+  If you have only one PC, it is the Main PC and also your billing counter.</p>
+</div>
+<div class="net">
+  <div class="pc main"><b>MAIN PC</b> · counter C01<br><small>keeps all data · runs the server · keep it ON while the shop is open</small></div>
+  <div class="wire">│<br><small>shop network (router / switch / Wi-Fi)</small><br>│</div>
+  <div class="row"><div class="pc"><b>Counter PC</b><br><small>C02 · billing</small></div><div class="pc"><b>Counter PC</b><br><small>C03 · billing</small></div><div class="pc"><b>Counter PC</b><br><small>C04… · billing</small></div></div>
+</div>
+
+<div class="box tip">
+  <span class="t">Internet</span>
+  <p>Billing works <b>without internet</b>. The Main PC needs the internet only to activate the licence (once), for updates,
+  and for WhatsApp e-bills / cloud backup if your plan has them. Counter PCs never need the internet.</p>
+</div>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<h1><span class="num">1</span>Before you start</h1>
+<h2>What you need</h2>
+<table>
+  <tr><th style="width:30%">Item</th><th>Recommended</th></tr>
+  <tr><td><b>Main PC</b></td><td>Windows 10 or 11 (64-bit), 8 GB RAM, SSD with 20 GB free, Intel i3 or better. Use your most reliable PC.</td></tr>
+  <tr><td><b>Counter PC</b> (each)</td><td>Windows 10 or 11 (64-bit), 4 GB RAM or more.</td></tr>
+  <tr><td><b>Network</b></td><td>All PCs on the same router / switch. A LAN cable is best for the Main PC.</td></tr>
+  <tr><td><b>Receipt printer</b></td><td>80 mm thermal printer (TVS, Epson TM, Posiflex, Rugtek…) with its Windows driver.</td></tr>
+  <tr><td><b>Barcode scanner</b></td><td>Any USB scanner (works like a keyboard). No setup needed.</td></tr>
+  <tr><td>Cash drawer (optional)</td><td>Connects to the receipt printer's drawer (RJ11) port.</td></tr>
+  <tr><td>Weighing scale (optional)</td><td>Label-printing scale for loose items (Business and Enterprise plans).</td></tr>
+  <tr><td>UPS (recommended)</td><td>For the Main PC: a power cut during billing can damage data.</td></tr>
+</table>
+
+<h2>Keep these ready</h2>
+<table class="check">
+  <tr><td>✓</td><td>The <b>mobile number and email</b> you used when buying (or for the free trial). The OTP comes to this email.</td></tr>
+  <tr><td>✓</td><td>Your shop's <b>name, address, phone, GSTIN</b> and FSSAI number (printed on bills).</td></tr>
+  <tr><td>✓</td><td>Your <b>product list</b>: name, selling price, MRP, GST %, barcode. An Excel sheet saves a lot of time.</td></tr>
+  <tr><td>✓</td><td>Names of your <b>cashiers / staff</b>.</td></tr>
+  <tr><td>✓</td><td>Windows <b>administrator</b> access on every PC (needed to install).</td></tr>
+</table>
+
+<h2>Download LiteRetail</h2>
+<ol class="steps">
+  <li>On the Main PC open <b>literetailpos.com/download</b> and download <code>LiteRetail-Setup-1.1.x.exe</code>.</li>
+  <li>Copy the same file to a pen drive for the counter PCs (or download it on each of them). It is <b>one installer for all PCs</b>.</li>
+</ol>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<h1><span class="num">2</span>Install on the Main PC</h1>
+<div class="box warn">
+  <span class="t">Before installing</span>
+  <p>Close other programs. If your antivirus asks about LiteRetail, PostgreSQL or "LiteRetail Server", choose <b>Allow</b>.
+  Keep the PC plugged in: installing takes 5–10 minutes.</p>
+</div>
+<ol class="steps">
+  <li>Double-click <code>LiteRetail-Setup-1.1.x.exe</code>. If Windows shows <span class="ui">Windows protected your PC</span>, click
+      <span class="ui">More info</span> → <span class="ui">Run anyway</span>. Click <span class="ui">Yes</span> when Windows asks for permission.</li>
+  <li>Accept the licence agreement and keep the suggested install folder.</li>
+  <li>On <span class="ui">Setup type – How will this PC be used?</span> choose <b>Main PC (server)</b> and click <span class="ui">Next</span>.</li>
+  <li><b>Database page.</b> LiteRetail uses a PostgreSQL database.
+    <ul>
+      <li>Usually you will see <span class="ui">PostgreSQL 17 will be installed on this PC</span>. Choose a <b>password</b> for the
+          database administrator (user <code>postgres</code>), type it twice, keep port <b>5432</b>.</li>
+      <li>If PostgreSQL is already on this PC you will see <span class="ui">PostgreSQL is already installed</span>: enter its
+          administrator user and password.</li>
+    </ul>
+  </li>
+  <li>Click <span class="ui">Install</span> and wait. The installer sets up the database, the <b>LiteRetail Server</b> Windows service
+      (starts by itself with Windows), the firewall rule (port 5000) and your first data.</li>
+  <li>Click <span class="ui">Finish</span>. LiteRetail opens.</li>
+</ol>
+<div class="box warn">
+  <span class="t">Write down the database password</span>
+  <p>Write the <code>postgres</code> password on paper and keep it safe. You need it to reinstall or repair LiteRetail.
+  We cannot recover it for you.</p>
+</div>
+<h2>What the installer creates</h2>
+<ul>
+  <li>A store called <b>My Store</b> (you rename it in chapter 5).</li>
+  <li>Counters <b>C01–C05</b>. C01 is this Main PC. How many you can use depends on your plan.</li>
+  <li>An administrator login: user <b>admin</b>, PIN <b>admin123</b> (you change it at first login).</li>
+</ul>
+
+<h2>Find the Main PC's IP address (needed for counter PCs)</h2>
+<ol class="steps">
+  <li>Press <kbd>Win</kbd> + <kbd>R</kbd>, type <code>cmd</code>, press <kbd>Enter</kbd>.</li>
+  <li>Type <code>ipconfig</code> and press <kbd>Enter</kbd>.</li>
+  <li>Note the <b>IPv4 Address</b> of your network adapter, e.g. <code>192.168.1.10</code>.</li>
+</ol>
+<div class="box tip">
+  <span class="t">Fix the Main PC's IP address</span>
+  <p>Routers can give the Main PC a new address after a restart, and then counters cannot find it. Ask your network technician
+  to <b>reserve</b> this IP for the Main PC in the router (DHCP reservation), or set a static IP.</p>
+</div>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<h1><span class="num">3</span>Activate your licence</h1>
+<p>The first time LiteRetail opens it shows the <span class="ui">Activate Application</span> screen. <b>One licence covers the whole shop</b>:
+activate it once, on the Main PC. Counter PCs use it automatically. The Main PC needs the internet for this step.</p>
+<p>The screen has three tabs:</p>
+
+<h2>A. You bought a plan → “Bought? Use mobile”</h2>
+<ol class="steps">
+  <li>Click the <span class="ui">Bought? Use mobile</span> tab.</li>
+  <li>Enter the <b>mobile number</b> you used when buying and click <span class="ui">Send OTP</span>.</li>
+  <li>Open your <b>email</b> (the one you gave when buying). You will get a 6-digit OTP from LiteRetail. Check the Spam folder if you don't see it.</li>
+  <li>Type the OTP and click <span class="ui">Activate</span>. Your plan switches on and the login screen opens.</li>
+</ol>
+
+<h2>B. Try first → “Free 7-day trial”</h2>
+<ol class="steps">
+  <li>Click <span class="ui">Free 7-day trial</span>. Enter your <b>shop name</b>, <b>mobile number</b> and <b>email</b>, click <span class="ui">Send OTP</span>.</li>
+  <li>Enter the OTP from your email and click <span class="ui">Start free trial</span>. All features work for 7 days.</li>
+  <li>When you buy later, use tab A with the <b>same mobile number</b>. All data you entered during the trial stays.</li>
+</ol>
+
+<h2>C. You received a licence key → “I have a key”</h2>
+<p>For offline activation (no internet at the shop): the screen shows this shop's <b>Machine ID</b>. Send it to LiteCode support,
+paste the key we send you, and click <span class="ui">Activate</span>.</p>
+
+<div class="box info">
+  <span class="t">Good to know</span>
+  <ul>
+    <li>The licence is tied to the <b>Main PC</b>. If you replace the Main PC, call support to move it.</li>
+    <li>Once a day the Main PC checks the licence online and picks up upgrades and AMC renewals by itself. If the internet is off, billing still works.</li>
+    <li>Your plan name and AMC date are shown at the bottom of the Admin menu.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<h1><span class="num">4</span>First login and your PIN</h1>
+<ol class="steps">
+  <li>On the login screen enter <span class="ui">Staff Username</span>: <b>admin</b> and <span class="ui">Passcode / PIN</span>: <b>admin123</b>.
+      Click <span class="ui">Sign In to POS</span>.</li>
+  <li>LiteRetail asks you to <span class="ui">Choose your own PIN</span>. Enter the current PIN (<b>admin123</b>), then your new PIN twice
+      (4 to 12 letters or digits) and click <span class="ui">Save new PIN</span>.</li>
+  <li>The <b>Admin</b> screen opens. The menu on the left has Dashboard, Products, Stock, Reports, Stores &amp; Counters, Staff &amp; Users, Settings and more.</li>
+</ol>
+<div class="box warn">
+  <span class="t">Keep the admin PIN private</span>
+  <p>The admin can change prices, see all reports and delete data. Give cashiers their own logins (chapter 6), never the admin PIN.</p>
+</div>
+<p><b>Marathi screens:</b> use the <span class="ui">Language</span> switch to show LiteRetail in मराठी. In text boxes press
+<kbd>Ctrl</kbd>+<kbd>M</kbd> to type Marathi with English letters (e.g. <i>sakhar</i> + Space = साखर).</p>
+
+<!-- ───────────────────────── 5 ───────────────────────── -->
+<h1><span class="num">5</span>Shop details and receipt</h1>
+<h2>Your store</h2>
+<ol class="steps">
+  <li>Admin → <span class="ui">Stores &amp; Counters</span>. Click <span class="ui">Edit</span> on <b>My Store</b>.</li>
+  <li>Enter your <b>shop name</b>, <b>address</b>, <b>phone</b> and <b>GSTIN</b>. These print at the top of every bill.</li>
+  <li>Click <span class="ui">Save</span>.</li>
+</ol>
+<h2>Receipt header and footer</h2>
+<ol class="steps">
+  <li>Admin → <span class="ui">Settings</span> → <span class="ui">Receipt &amp; general</span>.</li>
+  <li><span class="ui">Receipt header</span>: an optional line under the shop name (e.g. “Pure veg · Free home delivery”).</li>
+  <li><span class="ui">FSSAI licence number</span>: printed under the GSTIN (leave blank to hide).</li>
+  <li><span class="ui">Receipt footer</span>: e.g. “Thank you! Visit again”. You can add a Marathi footer too.</li>
+  <li>Set the <span class="ui">Return window (days)</span> and <span class="ui">Default low-stock threshold</span>, then click <span class="ui">Save settings</span>.</li>
+</ol>
+<div class="box tip">
+  <span class="t">Optional settings (depending on your plan)</span>
+  <p>Reward points for customers, godown stock, card machine / UPI, WhatsApp e-bills and email reports are also in <b>Settings</b>.
+  You can set them up later. Our support team can help.</p>
+</div>
+
+<!-- ───────────────────────── 6 ───────────────────────── -->
+<h1><span class="num">6</span>Counters and staff</h1>
+<h2>Counters</h2>
+<p>Each billing PC has a <b>counter code</b>: C01 is the Main PC, then C02, C03… Admin → <span class="ui">Stores &amp; Counters</span> shows them.</p>
+<ul>
+  <li>Give each counter a friendly <span class="ui">Label</span>, e.g. “Counter 2 (near entrance)”.</li>
+  <li>Need more? Click <span class="ui">+ Add Counter</span> (code e.g. C06).</li>
+  <li>Your plan sets how many counters can bill at the same time: <b>Starter 2</b>, <b>Business 5</b>, <b>Enterprise unlimited</b>.</li>
+</ul>
+<h2>Staff logins</h2>
+<ol class="steps">
+  <li>Admin → <span class="ui">Staff &amp; Users</span> → <span class="ui">+ Add User</span>.</li>
+  <li>Enter a <span class="ui">Username</span> (e.g. <i>rahul</i>), <span class="ui">Full Name</span>, a starting <span class="ui">PIN</span>, the <span class="ui">Role</span> and the <span class="ui">Store</span>.</li>
+  <li>Click <span class="ui">Save</span>. At first login the person chooses their own PIN.</li>
+</ol>
+<table>
+  <tr><th style="width:22%">Role</th><th>Can do</th></tr>
+  <tr><td><b>Cashier</b></td><td>Open / close own shift, billing, hold bills, reprint.</td></tr>
+  <tr><td><b>Manager</b></td><td>Everything a cashier does, plus returns, discounts approval, products, stock, reports, printer settings.</td></tr>
+  <tr><td><b>Admin</b></td><td>Everything, including settings, users, backups.</td></tr>
+</table>
+<p>Plan limits for users: <b>Starter 3</b>, <b>Business 15</b>, <b>Enterprise unlimited</b>. Forgot a PIN? Admin → Staff &amp; Users → <span class="ui">Reset PIN</span>.</p>
+
+<!-- ───────────────────────── 7 ───────────────────────── -->
+<h1><span class="num">7</span>Add your products</h1>
+<p>First create <b>categories</b> (Admin → <span class="ui">Categories</span>), e.g. Grocery, Dairy, Personal care. Then add products in one of two ways.</p>
+
+<h2>A. Many products at once from Excel (recommended)</h2>
+<ol class="steps">
+  <li>Admin → <span class="ui">Products</span> → <span class="ui">Import (CSV/Excel)</span> → <span class="ui">Download template</span>.</li>
+  <li>Fill the template in Excel: one row per product with name, SKU, barcode, selling price, MRP, GST %, category, unit, opening stock.
+      Keep the column names as they are. Save the file.</li>
+  <li>Back in LiteRetail choose the file and the <span class="ui">Store for opening stock</span>, then click <span class="ui">Check file</span>.</li>
+  <li>LiteRetail shows how many products will be created or updated and lists any rows with errors. Fix those rows in Excel, choose the file again and check again.</li>
+  <li>When every row is OK click <span class="ui">Import</span>. New categories in the file are created automatically.</li>
+</ol>
+<div class="box tip">
+  <span class="t">No barcodes on some products?</span>
+  <p>Tick <span class="ui">Give new products without a barcode our own barcode</span> while importing, then print barcode stickers from
+  <span class="ui">Print Labels</span> (Business and Enterprise plans).</p>
+</div>
+
+<h2>B. One product at a time</h2>
+<ol class="steps">
+  <li>Admin → <span class="ui">Products</span> → <span class="ui">+ Add Product</span>.</li>
+  <li>Enter SKU / code, name (Marathi name too, if you like), category, selling price (incl. GST), MRP, GST %, unit and barcode.
+      Scan the product's barcode straight into the barcode box with your scanner.</li>
+  <li>For loose items sold by weight (sugar, rice…) choose type <b>Scale (Weight)</b> and the price per kg.</li>
+  <li>Click <span class="ui">Save</span>.</li>
+</ol>
+
+<h2>Opening stock</h2>
+<p>Admin → <span class="ui">Stock / Inventory</span> shows the stock of every product. Enter today's stock so that reports and low-stock alerts are correct.
+If you used the Excel import, the opening stock column already did this. Later, stock is added from purchases (supplier bills) and reduced by every bill.</p>
+
+<!-- ───────────────────────── 8 ───────────────────────── -->
+<h1><span class="num">8</span>Printer, scanner, cash drawer, scale</h1>
+<p>Do this on <b>every billing PC</b>: each counter has its own printer settings.</p>
+<h2>Receipt printer (80 mm)</h2>
+<ol class="steps">
+  <li>Install the printer's <b>Windows driver</b> from the maker's website or CD. It must show in Windows
+      <span class="ui">Settings → Bluetooth &amp; devices → Printers &amp; scanners</span>.</li>
+  <li>In the printer's driver settings choose paper <b>80 mm (72 mm printable) roll</b>, no margins.</li>
+  <li>In LiteRetail log in as manager or admin → <span class="ui">Settings</span> → <span class="ui">This counter's printer</span>.</li>
+  <li>Pick your printer under <span class="ui">Receipt printer</span> and tick <span class="ui">Print the receipt automatically</span>.</li>
+  <li>Click <span class="ui">Save printer settings</span>, then <span class="ui">Test print</span>. A small “PRINTER TEST” slip should print, with Marathi letters (अ आ इ ई) correct.</li>
+</ol>
+<h2>Barcode scanner</h2>
+<p>Plug in the USB scanner. Click in the billing screen's search box and scan any product: the scanner types the code and presses Enter.
+If nothing appears, the scanner may be in a different mode: scan the “USB keyboard / HID” setup barcode from its manual.</p>
+<h2>Cash drawer</h2>
+<ol class="steps">
+  <li>Plug the drawer cable into the printer's <b>DK / RJ11 drawer port</b> (not into the PC).</li>
+  <li>In <span class="ui">This counter's printer</span> tick <span class="ui">Open the cash drawer on cash sales and cash refunds</span>, save, and click <span class="ui">Open drawer</span> to test.</li>
+</ol>
+<h2>Weighing scale (Business / Enterprise)</h2>
+<p>Label-printing scales print a barcode sticker with the item code and weight. Set the item's scale code (PLU) on the product, and set the scale to
+the same barcode format. When the cashier scans the sticker, LiteRetail adds the item with the right weight and price. Our support team will
+help you match the scale's settings the first time.</p>
+
+<!-- ───────────────────────── 9 ───────────────────────── -->
+<h1><span class="num">9</span>Install on counter PCs</h1>
+<div class="box info">
+  <span class="t">Before you start</span>
+  <p>The Main PC must be <b>on</b>, with LiteRetail installed and activated, and connected to the same network as this counter PC.
+  Have the Main PC's IP address ready (chapter 2) and decide this PC's counter code (C02, C03…). Each PC needs a <b>different</b> code.</p>
+</div>
+<ol class="steps">
+  <li>Run <code>LiteRetail-Setup-1.1.x.exe</code> on the counter PC (Windows protected your PC → More info → Run anyway, then Yes).</li>
+  <li>On <span class="ui">Setup type</span> choose <b>Counter PC</b> and click <span class="ui">Next</span>.</li>
+  <li>On <span class="ui">Counter – Connect this counter to the Main PC</span> enter the <span class="ui">Main PC IP address</span> (e.g. <code>192.168.1.10</code>)
+      and choose the <span class="ui">Counter code</span> (e.g. C02).</li>
+  <li>Click <span class="ui">Install</span>, then <span class="ui">Finish</span>. LiteRetail opens and connects to the Main PC.
+      No licence step is needed: the counter uses the shop's licence.</li>
+  <li>Log in with a staff username and PIN, then set up this PC's printer and drawer (chapter 8).</li>
+</ol>
+<div class="box warn">
+  <span class="t">“Cannot reach the LiteRetail server”?</span>
+  <ul>
+    <li>Is the Main PC on and LiteRetail Server running? (Restart the Main PC if unsure.)</li>
+    <li>On the counter PC open a browser and visit <code>http://192.168.1.10:5000/api/v1/health</code> (use your Main PC's IP).
+        If it does not open, the network or the Main PC's firewall / antivirus is blocking port 5000.</li>
+    <li>Did the Main PC's IP change? Run <code>ipconfig</code> on it again. To fix the address on the counter, run the installer again on the counter PC and enter the new IP.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────── 10 ───────────────────────── -->
+<h1><span class="num">10</span>Your first bill</h1>
+<h2>Open a shift</h2>
+<ol class="steps">
+  <li>Log in as a cashier (or as admin and click <span class="ui">Open POS Counter</span>).</li>
+  <li>The <span class="ui">Open Shift</span> screen shows your name and the counter. Enter the <span class="ui">Opening Float (₹)</span>:
+      the cash already in the drawer (e.g. 2000 in change). Click <span class="ui">Open Shift</span>.</li>
+</ol>
+<h2>Make the bill</h2>
+<ol class="steps">
+  <li><b>Scan</b> each product's barcode. It is added to the bill. Scan again to add one more, or use + / − to change the quantity.</li>
+  <li>No barcode? Type part of the name or the SKU in the search box and press <kbd>Enter</kbd> or pick from the list.</li>
+  <li>Loose item by weight: scan the scale sticker, or pick the item and enter the weight (e.g. <code>1.250</code> kg or <code>750 g</code>).</li>
+  <li>Check the <b>Grand Total</b> on the right, then press <kbd>F12</kbd> (or click <span class="ui">PAY NOW (F12)</span>).</li>
+</ol>
+<h2>Take the payment</h2>
+<ol class="steps">
+  <li><b>Cash:</b> type the cash received or click a <span class="ui">Quick Cash</span> amount. LiteRetail shows the change to give. Click <span class="ui">Complete Sale</span>.</li>
+  <li><b>UPI / Card:</b> choose UPI or Card, take the payment on your shop's QR / card machine, then click <span class="ui">Payment received — complete bill</span>.</li>
+  <li>Optional: enter the customer's mobile number (for reward points, udhari and WhatsApp e-bills, depending on your plan).</li>
+  <li>The bill is saved, the receipt prints and the cash drawer opens (cash sales). <b>Congratulations — your first bill is done!</b></li>
+</ol>
+<h2>Useful while billing</h2>
+<table>
+  <tr><th style="width:30%">Need</th><th>How</th></tr>
+  <tr><td>Customer will come back</td><td><span class="ui">Hold Bill</span>, serve the next customer, later open <span class="ui">Held Bills</span>.</td></tr>
+  <tr><td>Cancel the whole bill</td><td><span class="ui">Void Bill</span>.</td></tr>
+  <tr><td>Print a bill again</td><td><span class="ui">My bills this shift</span> → open the bill → Print.</td></tr>
+  <tr><td>Customer returns an item</td><td><span class="ui">Returns</span> (manager). Refund is in cash; stock goes back.</td></tr>
+  <tr><td>Main PC / network down</td><td>Click <span class="ui">Bill offline (cash)</span>: cash bills are saved on the counter and sent to the Main PC by themselves later.</td></tr>
+</table>
+
+<!-- ───────────────────────── 11 ───────────────────────── -->
+<h1><span class="num">11</span>Closing the day</h1>
+<ol class="steps">
+  <li>Finish or void any held bills (a shift cannot close with bills on hold).</li>
+  <li>Click <span class="ui">Close Shift</span>. Count the cash in the drawer and enter it in <span class="ui">Actual Cash Count (₹)</span>.
+      LiteRetail shows the expected cash and the difference.</li>
+  <li>Click <span class="ui">Close Shift</span>. Each cashier closes their own shift.</li>
+  <li>Owner / manager: Admin → <span class="ui">Reports</span> for sales, GST summary, shifts &amp; cash, daily collection and profit. Every report can be printed.</li>
+  <li>Keep the <b>Main PC on</b> until all counters have closed. Shut down counters first, Main PC last.</li>
+</ol>
+<div class="box tip">
+  <span class="t">Daily habit</span>
+  <p>Check <span class="ui">Stock / Inventory</span> for low-stock items and enter supplier bills under <span class="ui">Purchasing</span> (Business / Enterprise)
+  so that stock stays correct.</p>
+</div>
+
+<!-- ───────────────────────── 12 ───────────────────────── -->
+<h1><span class="num">12</span>Backups and updates</h1>
+<h2>Backups</h2>
+<ul>
+  <li>The Main PC makes a <b>backup every day automatically</b> in <code>C:\ProgramData\LiteRetailer\backups\daily</code>.</li>
+  <li>Admin → <span class="ui">Backups</span> shows them and can make one now.</li>
+  <li><b>Once a week copy the latest backup to a pen drive</b> or Google Drive. If the Main PC's disk fails, this copy saves your data.
+      Enterprise plan: cloud backup copies it off the PC by itself.</li>
+</ul>
+<div class="box warn">
+  <span class="t">Restoring a backup replaces ALL current data</span>
+  <p>Restore only after a disk failure or when moving to a new Main PC, ideally with our support team on the phone.</p>
+</div>
+<h2>Updates</h2>
+<ul>
+  <li>The Main PC checks for new versions every few hours (it needs the internet). Counters get the update from the Main PC, no internet needed.</li>
+  <li>When the status bar says <span class="ui">Version x.y.z is ready</span>, click <span class="ui">Restart &amp; update now</span>, or it installs itself when you close LiteRetail at night.</li>
+  <li>Updates and support are included for 1 year (AMC). After that, renew the AMC to keep getting them. Billing keeps working either way.</li>
+</ul>
+
+<!-- ───────────────────────── 13 ───────────────────────── -->
+<h1><span class="num">13</span>Problems and fixes</h1>
+<table>
+  <tr><th style="width:36%">Problem</th><th>What to do</th></tr>
+  <tr><td>OTP email did not come</td><td>Wait 1 minute, check Spam / Promotions. Make sure you used the email given when buying. Click Send OTP again (max 3 times in 10 minutes).</td></tr>
+  <tr><td>“No LiteRetail purchase found for this mobile number”</td><td>Use the exact mobile number you gave when paying. Still stuck? Call support with your order number (it is on your invoice).</td></tr>
+  <tr><td>Licence screen appears again</td><td>The Main PC was changed, or the licence was not confirmed for a long time. Connect the Main PC to the internet and restart LiteRetail, or call support.</td></tr>
+  <tr><td>Counter shows “Server OFFLINE”</td><td>Main PC off, network cable out, or the IP changed (see chapter 9). Meanwhile use <span class="ui">Bill offline (cash)</span>.</td></tr>
+  <tr><td>“Counter C0x is not set up for your store”</td><td>Admin → Stores &amp; Counters: add that counter code (or make it active).</td></tr>
+  <tr><td>“Plan limit reached”</td><td>Your plan allows fewer counters / users. Close a shift on another counter, deactivate an unused user, or upgrade your plan.</td></tr>
+  <tr><td>Receipt does not print / prints small</td><td>Printer on, paper loaded, not offline in Windows. Paper size 80 mm in the driver. Pick the printer again in This counter's printer → Save.</td></tr>
+  <tr><td>Drawer does not open</td><td>Cable must be in the printer's drawer port; drawer key unlocked; option ticked in printer settings.</td></tr>
+  <tr><td>Scanner types nothing</td><td>Click in the search box first. Set the scanner to USB keyboard (HID) mode and “Enter” after each scan.</td></tr>
+  <tr><td>Forgot a staff PIN</td><td>Admin → Staff &amp; Users → Reset PIN.</td></tr>
+  <tr><td>Forgot the admin PIN</td><td>Call LiteCode support. We will help you reset it safely.</td></tr>
+</table>
+
+<!-- ───────────────────────── 14 ───────────────────────── -->
+<h1><span class="num">14</span>Getting help</h1>
+<table>
+  <tr><td style="width:30%"><b>Phone / WhatsApp</b></td><td>+91 90967 77875</td></tr>
+  <tr><td><b>Email</b></td><td>support@literetailpos.com</td></tr>
+  <tr><td><b>Website</b></td><td>literetailpos.com</td></tr>
+</table>
+<p>When you contact us, please tell us your <b>shop name</b>, <b>registered mobile number</b>, and what you see on the screen
+(a photo of the screen helps a lot). For remote help we may ask you to install AnyDesk on the PC.</p>
+<div class="box info">
+  <span class="t">Your setup checklist</span>
+  <table class="check" style="margin:0">
+    <tr><td>☐</td><td>LiteRetail installed on the Main PC, database password written down</td></tr>
+    <tr><td>☐</td><td>Licence activated (plan shown at the bottom of the Admin menu)</td></tr>
+    <tr><td>☐</td><td>Admin PIN changed; staff users created</td></tr>
+    <tr><td>☐</td><td>Store name, address, GSTIN and receipt footer set</td></tr>
+    <tr><td>☐</td><td>Products and opening stock entered</td></tr>
+    <tr><td>☐</td><td>Printer, scanner and drawer tested on every counter</td></tr>
+    <tr><td>☐</td><td>Counter PCs installed with different counter codes</td></tr>
+    <tr><td>☐</td><td>First bill printed and first shift closed</td></tr>
+    <tr><td>☐</td><td>Weekly backup copy to a pen drive planned</td></tr>
+  </table>
+</div>
+<p style="margin-top:8mm; color:#64748b; font-size:9pt">Thank you for choosing LiteRetail. — Team LiteCode Software, Pune</p>
+
+</body>
+</html>
