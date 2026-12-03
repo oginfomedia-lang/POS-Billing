@@ -9,12 +9,13 @@ update_bp = Blueprint("updates", __name__)
 
 @update_bp.get("/updates/<string:filename>")
 def update_file(filename: str):
-    if filename != update_mirror_service.LATEST and not update_mirror_service.SAFE_NAME.match(filename):
+    allowed = filename in (update_mirror_service.LATEST, update_mirror_service.COUNTER)
+    if not allowed and not update_mirror_service.SAFE_NAME.match(filename):
         abort(404)
     folder = update_mirror_service.updates_dir()
     if not (folder / filename).is_file():
         abort(404)
-    # latest.yml must never be cached: it is how the apps learn about a new version.
+    # latest.yml / counter.yml must never be cached: they are how the apps learn about a new version.
     return send_from_directory(folder, filename, max_age=0)
 
 

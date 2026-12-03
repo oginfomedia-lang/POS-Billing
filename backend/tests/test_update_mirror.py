@@ -85,7 +85,7 @@ def test_same_version_is_not_downloaded_again(mirror):
     update_mirror_service.sync()
     feed.requested.clear()
     update_mirror_service.sync()
-    assert feed.requested == [f"{FEED}/latest.yml"]
+    assert feed.requested == [f"{FEED}/latest.yml", f"{FEED}/counter.yml"]  # only the two .yml, no installer
 
 
 def test_corrupt_download_keeps_the_old_version(client, mirror):
@@ -135,3 +135,43 @@ def test_update_files_skip_the_licence_check(client, mirror, monkeypatch, app):
     mirror({"latest.yml": _latest("1.0.1", exe), "LiteRetail-Setup-1.0.1.exe": exe})
     update_mirror_service.sync()
     assert client.get("/api/v1/updates/latest.yml").status_code == 200
+
+
+def _counter(version: str, data: bytes, sha: str | None = None) -> str:
+    return _latest(version, data, name=f"LiteRetail-Counter-Setup-{version}.exe", sha=sha)
+
+
+def test_counter_installer_is_copied_and_served(client, mirror, tmp_path):
+    main, small = b"main installer", b"counter installer"
+    mirror({"latest.yml": _latest("1.2.0", main), "LiteRetail-Setup-1.2.0.exe": main,
+            "counter.yml": _counter("1.2.0", small), "LiteRetail-Counter-Setup-1.2.0.exe": small})
+    assert update_mirror_service.sync() == "1.2.0"
+    assert update_mirror_service.status()["counter_version"] == "1.2.0"
+    assert "LiteRetail-Counter-Setup-1.2.0.exe" in client.get("/api/v1/updates/counter.yml").get_data(as_text=True)
+    assert client.get("/api/v1/updates/LiteRetail-Counter-Setup-1.2.0.exe").data == small
+    assert client.get("/api/v1/updates/LiteRetail-Setup-1.2.0.exe").data == main
+
+
+def test_a_bad_counter_installer_keeps_the_main_update_and_the_old_counter_one(client, mirror, tmp_path):
+    main1, small1 = b"main 1.2.0", b"counter 1.2.0"
+    mirror({"latest.yml": _latest("1.2.0", main1), "LiteRetail-Setup-1.2.0.exe": main1,
+            "counter.yml": _counter("1.2.0", small1), "LiteRetail-Counter-Setup-1.2.0.exe": small1})
+    update_mirror_service.sync()
+
+    main2, small2 = b"main 1.3.0", b"counter 1.3.0"
+    mirror({"latest.yml": _latest("1.3.0", main2), "LiteRetail-Setup-1.3.0.exe": main2,
+            "counter.yml": _counter("1.3.0", small2, sha=base64.b64encode(b"x" * 64).decode()),
+            "LiteRetail-Counter-Setup-1.3.0.exe": small2})
+    assert update_mirror_service.sync() == "1.3.0"                       # the Main PC update still happened
+    state = update_mirror_service.status()
+    assert state["counter_version"] == "1.2.0" and "counter installer" in state["error"]
+    assert "1.2.0" in client.get("/api/v1/updates/counter.yml").get_data(as_text=True)
+    assert client.get("/api/v1/updates/LiteRetail-Counter-Setup-1.2.0.exe").data == small1   # still served
+
+
+def test_a_feed_without_a_counter_installer_still_works(client, mirror):
+    exe = b"installer"
+    mirror({"latest.yml": _latest("1.1.0", exe), "LiteRetail-Setup-1.1.0.exe": exe})
+    assert update_mirror_service.sync() == "1.1.0"
+    assert update_mirror_service.status()["error"] is None
+    assert client.get("/api/v1/updates/counter.yml").status_code == 404

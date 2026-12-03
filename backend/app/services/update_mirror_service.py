@@ -1,10 +1,12 @@
 """Keeps a copy of the newest LiteRetail installer on the Main PC, for every PC's app to update from.
 
-The vendor publishes electron-builder's output (latest.yml, LiteRetail-Setup-<version>.exe and its .blockmap) to
-UPDATE_FEED_URL. sync() runs on the scheduler: when latest.yml names a version not copied yet, it downloads the
-installer, checks it against the SHA-512 in latest.yml, and only then puts latest.yml in place. So the apps
-(electron-updater, generic provider at <apiUrl>/updates) never see a version whose files are incomplete.
-Counter PCs therefore update over the store LAN, without internet.
+The vendor publishes electron-builder's output to UPDATE_FEED_URL, for two installers:
+  latest.yml   + LiteRetail-Setup-<version>.exe (+ .blockmap)          the full Main PC installer
+  counter.yml  + LiteRetail-Counter-Setup-<version>.exe (+ .blockmap)  the small counter-only installer (optional)
+sync() runs on the scheduler: when a .yml names a version not copied yet, it downloads that installer, checks it
+against the SHA-512 in the .yml, and only then puts the .yml in place. So the apps (electron-updater, generic
+provider at <apiUrl>/updates; the Main PC reads latest.yml, counters counter.yml) never see a version whose files
+are incomplete. Counter PCs therefore update over the store LAN, without internet.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT = 30  # seconds per request; the installer itself streams for as long as it takes
 LATEST = "latest.yml"
+# The counter-only installer's channel (electron-builder.counter.yml). Optional: an older feed has none.
+COUNTER = "counter.yml"
 STATUS = "status.json"
 # Only these names are ever written or served (no paths: latest.yml can't make us write elsewhere).
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+\.(exe|blockmap)$")
@@ -60,30 +64,63 @@ def status() -> dict:
 
 
 def sync() -> str | None:
-    """Copies a new version if the feed has one. Returns the version now served (None = nothing yet)."""
+    """Copies a new version if the feed has one. Returns the Main PC version now served (None = nothing yet)."""
     feed = (current_app.config.get("UPDATE_FEED_URL") or "").rstrip("/")
     if not feed:
         return None
     folder = updates_dir()
     state = status()
     try:
-        resp = requests.get(f"{feed}/{LATEST}", timeout=TIMEOUT)
-        resp.raise_for_status()
-        latest_text = resp.text
-        latest = parse_latest(latest_text)
-        if latest["version"] != state.get("version") or not (folder / latest["path"]).exists():
-            _download(f"{feed}/{latest['path']}", folder / latest["path"], latest["sha512"])
-            _download(f"{feed}/{latest['path']}.blockmap", folder / f"{latest['path']}.blockmap", None, optional=True)
-            _replace(folder / LATEST, latest_text.encode("utf-8"))  # last: the version is complete now
-            _remove_old(folder, keep={LATEST, STATUS, latest["path"], f"{latest['path']}.blockmap"})
-            logger.info("Update %s copied from %s", latest["version"], feed)
-        state = {"version": latest["version"], "error": None}
+        latest = _sync_channel(feed, folder, LATEST, state.get("version"))
+        state["version"], state["error"] = latest["version"], None
+        keep = {LATEST, STATUS, *_files(latest)}
+        # The counter installer is extra: if it fails, the Main PC version above still counts, and counters keep
+        # the counter version already here.
+        try:
+            counter = _sync_channel(feed, folder, COUNTER, state.get("counter_version"), optional=True)
+            state["counter_version"] = counter["version"] if counter else None
+            if counter:
+                keep |= {COUNTER, *_files(counter)}
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Counter update check failed: %s", exc)
+            state["error"] = f"counter installer: {exc}"
+            keep |= _files_on_disk(folder, COUNTER)
+        _remove_old(folder, keep)
     except Exception as exc:  # noqa: BLE001 - a failed check is retried next time; the old copy stays served
         logger.warning("Update check failed: %s", exc)
-        state = {"version": state.get("version"), "error": str(exc)}
+        state["error"] = str(exc)
+    state.setdefault("version", None)
     state["checked_at"] = datetime.now(timezone.utc).isoformat()
     _replace(folder / STATUS, json.dumps(state).encode("utf-8"))
     return state["version"]
+
+
+def _sync_channel(feed: str, folder: Path, name: str, known: str | None, optional: bool = False) -> dict | None:
+    """Brings one channel (latest.yml / counter.yml) up to date. None = an optional channel the feed doesn't have."""
+    resp = requests.get(f"{feed}/{name}", timeout=TIMEOUT)
+    if optional and resp.status_code == 404:
+        return None
+    resp.raise_for_status()
+    text = resp.text
+    info = parse_latest(text)
+    if info["version"] != known or not (folder / info["path"]).exists() or not (folder / name).exists():
+        _download(f"{feed}/{info['path']}", folder / info["path"], info["sha512"])
+        _download(f"{feed}/{info['path']}.blockmap", folder / f"{info['path']}.blockmap", None, optional=True)
+        _replace(folder / name, text.encode("utf-8"))  # last: the version is complete now
+        logger.info("Update %s (%s) copied from %s", info["version"], name, feed)
+    return info
+
+
+def _files(info: dict) -> set[str]:
+    return {info["path"], f"{info['path']}.blockmap"}
+
+
+def _files_on_disk(folder: Path, name: str) -> set[str]:
+    """The files a .yml already served here names, so a failed check never removes them."""
+    try:
+        return {name, *_files(parse_latest((folder / name).read_text(encoding="utf-8")))}
+    except (OSError, ValueError):
+        return set()
 
 
 def _download(url: str, dest: Path, sha512_b64: str | None, optional: bool = False) -> None:
