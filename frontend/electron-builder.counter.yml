@@ -1,0 +1,41 @@
+# Counter PC installer: only the billing app. No server, no PostgreSQL, no bill-reading (OCR): those run on the
+# Main PC. Built by scripts\build\build_installer.ps1 right after the full installer (electron-builder.yml).
+# Output: release\LiteRetail-Counter-Setup-<version>.exe (+ .blockmap) and release\counter.yml, its auto-update
+# channel (the full installer's is latest.yml). Upload all of them to UPDATE_FEED_URL.
+# Same appId as the full installer: on a counter that was set up with the full installer, this one upgrades it
+# in place (and the server files it never used go away).
+appId: com.litecode.literetailer
+productName: LiteRetail
+executableName: LiteRetail
+copyright: Copyright © 2026 LiteCode Software Pvt Ltd
+artifactName: LiteRetail-Counter-Setup-${version}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# Only the small script that writes counter.json (installer-counter.nsh runs it). The backend, WinSW and
+# Tesseract stay out of this installer.
+extraResources:
+  - from: build/write-counter.ps1
+    to: write-counter.ps1
+publish:
+  - provider: generic
+    url: http://localhost:5000/api/v1/updates
+    channel: counter
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: LiteRetail
+  uninstallDisplayName: LiteRetail
+  deleteAppDataOnUninstall: false
+  # One page (Main PC address + counter code) and writing counter.json.
+  include: build/installer-counter.nsh

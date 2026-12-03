@@ -2,7 +2,8 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\build\build_installer.ps1 [-RequireSigning]
 #
-# Output: frontend\release\LiteRetail-Setup-<version>.exe
+# Output: frontend\release\LiteRetail-Setup-<version>.exe          (Main PC: server + PostgreSQL + app, ~620 MB)
+#         frontend\release\LiteRetail-Counter-Setup-<version>.exe  (billing counters: the app only, ~110 MB)
 # One-time downloads (not in git, see .gitignore) are fetched automatically into frontend\build\vendor.
 #
 # Code signing (documentation\code-signing.md): set ONE of these before running, otherwise the build is unsigned.
@@ -61,11 +62,11 @@ if ($env:CSC_LINK) {
 }
 if ($signing) { Write-Host "Code signing: $signing" }
 
-Write-Host '== 1/3 Third-party installers'
+Write-Host '== 1/4 Third-party installers'
 Get-Once $pgUrl    (Join-Path $vendor "postgresql\$pgFile")
 Get-Once $winswUrl (Join-Path $vendor 'winsw\LiteRetailerServer.exe')
 
-Write-Host '== 2/3 Backend -> backend\dist\literetailer-backend'
+Write-Host '== 2/4 Backend -> backend\dist\literetailer-backend'
 Write-Host '   (PyInstaller prints little and takes 3-5 minutes; the psycopg_binary warning is harmless)'
 Push-Location $backend
 try {
@@ -81,7 +82,7 @@ try {
     if ($LASTEXITCODE) { throw 'Frozen backend is incomplete (see above)' }
 } finally { Pop-Location }
 
-Write-Host '== 3/3 App + installer -> frontend\release'
+Write-Host '== 3/4 App + installer -> frontend\release'
 Push-Location $frontend
 try {
     npm ci
@@ -123,4 +124,30 @@ if ($signing) {
         Write-Host "   signed: $(Split-Path $file -Leaf) - $($sig.SignerCertificate.Subject)"
     }
 }
-Write-Host ("Done: {0} ({1:N0} MB)" -f $setup.FullName, ($setup.Length / 1MB))
+
+# The small counter-only installer (electron-builder.counter.yml): the same app, without the server, PostgreSQL
+# and OCR. Built last, because it replaces release\win-unpacked that the checks above look at.
+Write-Host '== 4/4 Counter-only installer -> frontend\release'
+Push-Location $frontend
+try {
+    foreach ($attempt in 1, 2) {
+        foreach ($dir in 'release\win-unpacked', 'release\win-unpacked.tmp') {
+            if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+        }
+        npm run dist:counter -- @signArgs
+        if (-not $LASTEXITCODE) { break }
+        if ($attempt -eq 2) { throw 'electron-builder failed for the counter installer (see above).' }
+        Write-Warning 'electron-builder failed - trying once more in 15 seconds (a file may have been locked by the antivirus)'
+        Start-Sleep -Seconds 15
+    }
+} finally { Pop-Location }
+$counterSetup = Get-Item (Join-Path $frontend "release\LiteRetail-Counter-Setup-$version.exe")
+if ($signing) {
+    $sig = Get-AuthenticodeSignature $counterSetup.FullName
+    if ($sig.Status -ne 'Valid') { throw "Not validly signed ($($sig.Status)): $($counterSetup.FullName)" }
+    Write-Host "   signed: $($counterSetup.Name) - $($sig.SignerCertificate.Subject)"
+}
+
+Write-Host ("Done: {0} ({1:N0} MB)  - Main PC" -f $setup.FullName, ($setup.Length / 1MB))
+Write-Host ("      {0} ({1:N0} MB)  - billing counters" -f $counterSetup.FullName, ($counterSetup.Length / 1MB))
+Write-Host 'Upload to the update folder: both .exe, both .exe.blockmap, then counter.yml and latest.yml LAST.'
